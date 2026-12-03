@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QUEENS</title>
+<style>
+:root{--bg:#000;--card:#000;--text:#f4f1f8;--muted:#9a93a8;--line:#ff4fa3;--x:#ff8fb1;--o:#74b0ff;--win:#3a1030;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+
+
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;min-height:100vh}
+main{width:100%;max-width:420px;padding:20px 16px;display:flex;flex-direction:column;gap:14px}
+h1.neon{margin:0;padding:14px;border-radius:14px;background:#14081f;color:#ffd6ea;text-align:center;font-size:2rem;letter-spacing:.3em;text-indent:.3em;font-weight:800;text-shadow:0 0 6px #ff4fa3,0 0 14px #ff4fa3,0 0 28px #ff1493,0 0 48px #ff1493;animation:flick 3s infinite}
+@keyframes flick{0%,89%,94%,100%{opacity:1}91%{opacity:.7}96%{opacity:.85}}
+.modes{display:flex;gap:10px;justify-content:center}
+.modes button{flex:none;font-size:.8rem;padding:6px 10px;border-radius:0;border:2px solid #4dd4ff;color:#bff0ff;background:#000;box-shadow:0 0 6px #4dd4ff,inset 0 0 6px #4dd4ff;text-shadow:0 0 6px #4dd4ff}.modes button.on{border-color:#ff4fa3;color:#ffd6ea;box-shadow:0 0 8px #ff4fa3,inset 0 0 8px #ff4fa3;text-shadow:0 0 6px #ff4fa3}
+button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+button.on{border-color:var(--text);font-weight:600}
+.score{display:flex;justify-content:space-around;padding:4px 0}
+.score div{width:92px;height:92px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:.75rem;line-height:1.2;color:var(--text);border:2px solid var(--c);box-shadow:0 0 8px var(--c),inset 0 0 8px var(--c);text-shadow:0 0 6px var(--c)}.score div:nth-child(1){--c:#ff4fa3}.score div:nth-child(2){--c:#3dff9a}.score div:nth-child(3){--c:#4dd4ff}
+.score b{display:block;font-size:1.4rem;color:var(--text)}
+#status{text-align:center;min-height:1.5em;font-weight:600}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{aspect-ratio:1;font-size:clamp(2.5rem,16vw,4rem);font-weight:700;border-radius:14px;padding:0}
+.cell.X{color:var(--x);text-shadow:0 0 12px var(--x)}.cell.O{color:var(--o);text-shadow:0 0 12px var(--o)}
+.cell.w{background:var(--win)}
+.cell:disabled{cursor:default}
+#reset{align-self:center;padding:10px 30px;border-radius:999px;border:2px solid #b36bff;color:#ecd9ff;background:#000;box-shadow:0 0 8px #b36bff,inset 0 0 8px #b36bff;text-shadow:0 0 6px #b36bff}
+</style>
+</head>
+<body>
+<main>
+<h1 class="neon">QUEENS</h1>
+<div class="modes">
+<button id="m1" class="on">Z komputerem</button>
+<button id="m2">Dwóch graczy</button>
+</div>
+<div class="score">
+<div>Ty ★<b id="sx">0</b></div>
+<div>Remisy<b id="sd">0</b></div>
+<div id="lo">Komputer ♛<b id="so">0</b></div>
+</div>
+<div id="status"></div>
+<div id="board"></div>
+<button id="reset">Nowa gra</button>
+</main>
+<script>
+const SYM={X:"★",O:"♛\uFE0E"},L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b,turn,over,vsAI=true,sc={X:0,O:0,D:0};
+const boardEl=document.getElementById("board"),st=document.getElementById("status");
+const cells=[...Array(9)].map((_,i)=>{const c=document.createElement("button");c.className="cell";c.onclick=()=>play(i);boardEl.appendChild(c);return c});
+function win(a){for(const l of L)if(a[l[0]]&&a[l[0]]===a[l[1]]&&a[l[0]]===a[l[2]])return l;return null}
+function minimax(a,p){const w=win(a);if(w)return a[w[0]]==="O"?1:-1;if(a.every(Boolean))return 0;
+let best=p==="O"?-2:2;for(let i=0;i<9;i++)if(!a[i]){a[i]=p;const s=minimax(a,p==="O"?"X":"O");a[i]=null;best=p==="O"?Math.max(best,s):Math.min(best,s)}return best}
+function aiMove(){let bs=-2,bm=[];for(let i=0;i<9;i++)if(!b[i]){b[i]="O";const s=minimax(b,"X");b[i]=null;if(s>bs){bs=s;bm=[i]}else if(s===bs)bm.push(i)}
+return bm[Math.floor(Math.random()*bm.length)]}
+function render(w){cells.forEach((c,i)=>{c.textContent=b[i]?SYM[b[i]]:"";c.className="cell"+(b[i]?" "+b[i]:"")+(w&&w.includes(i)?" w":"");c.disabled=over||!!b[i]})}
+function play(i){if(over||b[i])return;b[i]=turn;after()}
+function after(){const w=win(b);
+if(w){over=true;sc[b[w[0]]]++;st.textContent=vsAI?(b[w[0]]==="X"?"Wygrywasz! Komputer się zawstydził.":"Komputer wygrał. Rutyna."):"Wygrywa "+SYM[b[w[0]]]+"!"}
+else if(b.every(Boolean)){over=true;sc.D++;st.textContent="Remis. Wszyscy są mądrzy."}
+else{turn=turn==="X"?"O":"X";st.textContent=vsAI?(turn==="X"?"Twój ruch ★":"Komputer myśli…"):"Ruch: "+SYM[turn]}
+render(w);score();
+if(!over&&vsAI&&turn==="O")setTimeout(()=>{if(!over){b[aiMove()]="O";after()}},350)}
+function score(){sx.textContent=sc.X;sd.textContent=sc.D;so.textContent=sc.O}
+function start(){b=Array(9).fill(null);turn="X";over=false;st.textContent=vsAI?"Twój ruch ★":"Ruch: ★";render();score()}
+function mode(ai){vsAI=ai;m1.className=ai?"on":"";m2.className=ai?"":"on";lo.firstChild.textContent=ai?"Komputer ♛":"Gracz ♛";sc={X:0,O:0,D:0};start()}
+m1.onclick=()=>mode(true);m2.onclick=()=>mode(false);reset.onclick=start;
+start();
+</script>
+</body>
+</html>
